@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المساعد الدراسي الذكي</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --user: #0284c7;
+      --bot: #334155;
+      --border: #475569;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --user: #0284c7;
+      --bot: #e2e8f0;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: calc(100vh - 24px);
+    }
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; }
+    header small { color: var(--muted); display: block; font-size: 0.78rem; }
+    .controls { display: flex; gap: 8px; }
+    button, .file-label {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-weight: 700;
+    }
+    .key-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    .key-bar input {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      font-size: 0.94rem;
+    }
+    .msg.bot { background: var(--bot); align-self: flex-start; }
+    .msg.user { background: var(--user); color: #fff; align-self: flex-end; }
+    .msg-actions {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+    }
+    .msg-actions button { padding: 4px 9px; font-size: 0.76rem; }
+    .chips {
+      padding: 0 16px 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chips button { font-size: 0.78rem; padding: 6px 10px; }
+    .attachments {
+      padding: 0 16px 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .attachments img {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .composer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .composer input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .notice {
+      padding: 6px 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>المساعد الدراسي الذكي</h1>
+        <small>خطة قراءة، شرح، وأسئلة مشابهة لامتحان الشهر الأول</small>
+      </div>
+      <div class="controls">
+        <button id="themeBtn" type="button">وضع ليلي/نهاري</button>
+        <button id="resetBtn" type="button">امتحان جديد</button>
+      </div>
+    </header>
+
+    <div class="key-bar">
+      <input id="apiKeyInput" type="password" placeholder="أدخل مفتاح Gemini API (أو اتركه فارغاً إذا ربطته بـ Worker)" />
+      <button id="saveKeyBtn" type="button">حفظ</button>
+    </div>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="chips">
+      <button type="button" data-quick="شنو عندي امتحان؟ سويلي خطة قراءة حسب الوقت المتبقي.">خطة قراءة</button>
+      <button type="button" data-quick="اشرحلي المادة المرفقة ببساطة مع أمثلة.">اشرحلي</button>
+      <button type="button" data-quick="سويلي كويز قصير وأسئلة مشابهة لنمط الشهر الأول.">أسئلة مشابهة</button>
+      <button type="button" data-quick="لخصلي أهم النقاط والقوانين للامتحان.">ملخص سريع</button>
+    </div>
+
+    <div class="attachments" id="attachments"></div>
+
+    <form class="composer" id="composer">
+      <label class="file-label" for="imgInput">صورة</label>
+      <input id="imgInput" type="file" accept="image/*" multiple hidden />
+      <button type="button" id="micBtn">مايك</button>
+      <input id="textInput" type="text" placeholder="اكتب هنا أو ارفع صورة المادة / الشهر الأول..." required />
+      <button class="primary" type="submit">إرسال</button>
+    </form>
+
+    <div class="notice">
+      تنبيه: الأسئلة والشرح للمساعدة التدريبية، والمرجع النهائي هو الكتاب والمدرس.
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `أنت مساعد دراسي ذكي لطلاب المدارس.
+عند بداية الجلسة، رحّب بالطالب واسأله:
+1) شنو عندك امتحان وبأي مادة؟
+2) صوّر لي المادة أو الملزمة.
+3) شنو جابلك المدرس بالشهر الأول حتى تفهم أسلوب الأسئلة.
+بعدها أعطه: طريقة قراءة عملية، شرح مبسط، وأسئلة مشابهة لأسلوب الشهر الأول مع تصحيح. أجب بالعربية الواضحة.`;
+
+    const chatEl = document.getElementById("chat");
+    const attachmentsEl = document.getElementById("attachments");
+    const composer = document.getElementById("composer");
+    const textInput = document.getElementById("textInput");
+    const imgInput = document.getElementById("imgInput");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const micBtn = document.getElementById("micBtn");
+
+    let images = [];
+    let history = [];
+
+    // تحميل المفتاح والثيم
+    const savedKey = localStorage.getItem("gemini_api_key") || "";
+    apiKeyInput.value = savedKey;
+    if (localStorage.getItem("theme") === "light") document.body.classList.add("light");
+
+    document.getElementById("saveKeyBtn").onclick = () => {
+      localStorage.setItem("gemini_api_key", apiKeyInput.value.trim());
+      alert("تم حفظ المفتاح محلياً في جهازك.");
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      document.body.classList.toggle("light");
+      localStorage.setItem("theme", document.body.classList.contains("light") ? "light" : "dark");
+    };
+
+    function cleanForSpeech(text) {
+      return text
+        .replace(/[#*_`~>-]/g, " ")
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanForSpeech(text));
+      const voices = window.speechSynthesis.getVoices();
+      const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+      if (arVoice) utter.voice = arVoice;
+      utter.lang = "ar-SA";
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function addMessage(role, text, speak = false) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+
+      if (role === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.textContent = "استماع";
+        playBtn.onclick = () => speakText(text);
+        const stopBtn = document.createElement("button");
+        stopBtn.type = "button";
+        stopBtn.textContent = "إيقاف";
+        stopBtn.onclick = () => window.speechSynthesis?.cancel();
+        actions.append(playBtn, stopBtn);
+        div.appendChild(actions);
+        if (speak) speakText(text);
+      }
+
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function startSession() {
+      chatEl.innerHTML = "";
+      history = [];
+      const welcome =
+        "أهلاً بيك! شنو عندك امتحان هسه؟\n" +
+        "1. صوّر لي المادة أو الملزمة.\n" +
+        "2. اكتب لي شنو جابلك المدرس بالشهر الأول حتى أعرف نمط الأسئلة.\n" +
+        "وبعدها أعلمك شلون تقراها، أشرحها، وأنطيك أسئلة مشابهة.";
+      addMessage("bot", welcome, false);
+    }
+
+    document.getElementById("resetBtn").onclick = startSession;
+
+    imgInput.onchange = async (e) => {
+      for (const file of e.target.files) {
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.readAsDataURL(file);
+        });
+        images.push({ mimeType: file.type || "image/jpeg", data: base64, preview: URL.createObjectURL(file) });
+      }
+      renderAttachments();
+    };
+
+    function renderAttachments() {
+      attachmentsEl.innerHTML = "";
+      images.forEach((img) => {
+        const el = document.createElement("img");
+        el.src = img.preview;
+        attachmentsEl.appendChild(el);
+      });
+    }
+
+    document.querySelectorAll("[data-quick]").forEach((btn) => {
+      btn.onclick = () => {
+        textInput.value = btn.dataset.quick;
+        composer.requestSubmit();
+      };
+    });
+
+    // مايك صوتي للمتصفحات الداعمة
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "ar-IQ";
+      micBtn.onclick = () => {
+        rec.start();
+        micBtn.textContent = "يسمع...";
+      };
+      rec.onresult = (e) => {
+        textInput.value = e.results[0][0].transcript;
+        micBtn.textContent = "مايك";
+      };
+      rec.onerror = () => { micBtn.textContent = "مايك"; };
+      rec.onend = () => { micBtn.textContent = "مايك"; };
+    } else {
+      micBtn.onclick = () => alert("المتصفح الحالي لا يدعم الإدخال الصوتي مباشرة.");
+    }
+
+    composer.onsubmit = async (e) => {
+      e.preventDefault();
+      const prompt = textInput.value.trim();
+      if (!prompt && !images.length) return;
+
+      const apiKey = (localStorage.getItem("gemini_api_key") || apiKeyInput.value).trim();
+      if (!apiKey) {
+        alert("أدخل مفتاح Gemini API أولاً واضغط حفظ.");
+        return;
+      }
+
+      addMessage("user", prompt + (images.length ? ` [مرفق ${images.length} صورة]` : ""));
+      textInput.value = "";
+
+      const parts = [{ text: prompt }];
+      for (const img of images) {
+        parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+      }
+      history.push({ role: "user", parts });
+      images = [];
+      renderAttachments();
+
+      const loadingId = addMessage("bot", "جاري التفكير وتحضير الشرح والأسئلة...");
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents: history
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("\n") || "ما وصل رد واضح، جرّب مرة ثانية.";
+        chatEl.lastChild.remove();
+        history.push({ role: "model", parts: [{ text: reply }] });
+        addMessage("bot", reply, true);
+      } catch (err) {
+        chatEl.lastChild.remove();
+        addMessage("bot", "صار خطأ بالاتصال: " + err.message);
+      }
+    };
+
+    startSession();
+  </script>
+</body>
+</html>
